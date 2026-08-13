@@ -1,33 +1,118 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mis Tareas</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#f4f6f8;color:#17202a}main{max-width:850px;margin:auto;padding:20px}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f4f6f8;color:#17202a}
+main{max-width:850px;margin:auto;padding:20px}h1{margin:0}.sub{color:#667085;margin:6px 0 18px}
 .card{background:#fff;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 3px 14px #0001}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}input,button{width:100%;padding:11px;margin-top:6px;border-radius:10px;font:inherit}
-input{border:1px solid #ccd3da}button{border:0;background:#17202a;color:white;cursor:pointer}.secondary{background:#e8edf2;color:#17202a}
-.task{border:1px solid #e1e6eb;border-radius:12px;padding:14px;margin:10px 0}.badge{display:inline-block;padding:5px 9px;border-radius:999px;font-size:13px;margin-top:7px;background:#e8f5ea}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-weight:600}
+input,button{width:100%;padding:11px;margin-top:6px;border-radius:10px;font:inherit}
+input{border:1px solid #ccd3da}button{border:0;background:#17202a;color:#fff;cursor:pointer}
+.secondary{background:#e8edf2;color:#17202a}.danger{background:#c62828}.task{border:1px solid #e1e6eb;border-radius:12px;padding:14px;margin:10px 0}
+.badge{display:inline-block;padding:5px 9px;border-radius:999px;font-size:13px;margin-top:7px;background:#e8f5ea}
 .red{background:#ffe1e1;color:#9b1c1c}.yellow{background:#fff0bd;color:#725300}.small{font-size:13px;color:#667085}
-@media(max-width:650px){.grid{grid-template-columns:1fr}}
-</style></head><body><main>
-<h1>📚 Mis Tareas</h1><div class="small">Lista compartida para dos personas.</div>
-<div class="card"><h2>👤 ¿Quién eres?</h2><input id="persona" placeholder="Escribe tu nombre"></div>
-<div class="card"><h2>➕ Nueva tarea</h2><div class="grid">
+.actions{display:flex;gap:8px;margin-top:9px}.actions button{width:auto;margin:0}
+#formTitle{margin-top:0}@media(max-width:650px){.grid{grid-template-columns:1fr}.actions{flex-wrap:wrap}}
+</style>
+</head>
+<body><main>
+<h1>📚 Mis Tareas</h1><div class="sub">Lista compartida para dos personas.</div>
+
+<div class="card">
+<h2>👤 ¿Quién eres?</h2>
+<input id="persona" placeholder="Escribe tu nombre">
+</div>
+
+<div class="card">
+<h2 id="formTitle">➕ Nueva tarea</h2>
+<div class="grid">
 <label>Materia<input id="materia" placeholder="Ej. Gestión por Procesos"></label>
 <label>Tarea<input id="nombre" placeholder="Ej. Trabajo final"></label>
-<label>Fecha de entrega<input id="fecha" type="date"></label></div>
-<button onclick="agregar()">Agregar tarea</button></div>
-<div class="card"><h2>📋 Tareas de ambos</h2><button class="secondary" onclick="cargar()">🔄 Actualizar</button><div id="lista">Cargando...</div></div>
+<label>Fecha de entrega<input id="fecha" type="date"></label>
+</div>
+<div class="actions">
+<button id="saveBtn" onclick="guardar()">Agregar tarea</button>
+<button id="cancelBtn" class="secondary" onclick="cancelar()" style="display:none">Cancelar edición</button>
+</div>
+</div>
+
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+<h2 style="margin:0">📋 Tareas de ambos</h2>
+<button class="secondary" style="width:auto;margin:0" onclick="cargar()">🔄 Actualizar</button>
+</div>
+<div id="lista" class="small">Cargando tareas...</div>
+</div>
 </main>
+
 <script>
 const API="https://script.google.com/macros/s/AKfycbxQ7BoZMV9mu6NHIdGrzQvUvIMXNjR_GCxTasTZ7U4BzgIhugyRXdWUFHxjnwBsdd1mCw/exec";
-let tasks=[];
-function cleanDate(v){let s=String(v||"");if(s.includes("T"))s=s.slice(0,10);if(s.includes("/")){let a=s.split("/");if(a.length===3)return a[2]+"-"+a[1].padStart(2,"0")+"-"+a[0].padStart(2,"0")}return s.slice(0,10)}
-function days(s){let a=new Date();a.setHours(0,0,0,0);let b=new Date(cleanDate(s)+"T00:00:00");return Math.round((b-a)/86400000)}
-function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
-function status(t){let d=days(t.fecha);if(String(t.estado).toLowerCase()=="completada")return["✅ Completada",""];if(d<0)return["🔴 Vencida","red"];if(d==0)return["🔴 ENTREGA HOY","red"];if(d<=3)return["🔴 Faltan "+d+" días","red"];if(d<=7)return["🟡 Faltan "+d+" días","yellow"];return["🟢 Faltan "+d+" días",""]}
-function render(){let b=document.getElementById("lista");if(!tasks.length){b.innerHTML="<p class='small'>No hay tareas todavía.</p>";return}tasks.sort((a,b)=>cleanDate(a.fecha).localeCompare(cleanDate(b.fecha)));b.innerHTML=tasks.map(t=>{let [s,c]=status(t);return `<div class="task"><b>${esc(t.materia)}</b><br>${esc(t.tarea)}<br><span class="small">📅 ${cleanDate(t.fecha).split("-").reverse().join("/")} · 👤 ${esc(t.persona)}</span><br><span class="badge ${c}">${s}</span></div>`}).join("")}
-async function cargar(){try{let r=await fetch(API,{cache:"no-store"});if(!r.ok)throw 0;tasks=await r.json();render()}catch(e){document.getElementById("lista").innerHTML="<p style='color:#9b1c1c'>No se pudieron cargar las tareas. Revisa Apps Script.</p>"}}
-async function agregar(){let persona=document.getElementById("persona").value.trim(),materia=document.getElementById("materia").value.trim(),tarea=document.getElementById("nombre").value.trim(),fecha=document.getElementById("fecha").value;if(!persona||!materia||!tarea||!fecha){alert("Completa todos los campos.");return}try{await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({persona,materia,tarea,fecha})});document.getElementById("materia").value="";document.getElementById("nombre").value="";document.getElementById("fecha").value="";await cargar();alert("✅ Tarea guardada.");}catch(e){alert("No se pudo guardar. Revisa Apps Script.")}}
+let tasks=[], editingId=null;
+
+function cleanDate(v){
+ let s=String(v??"");
+ if(s.includes("T"))s=s.slice(0,10);
+ if(s.includes("/")){let a=s.split("/");if(a.length===3)return a[2]+"-"+a[1].padStart(2,"0")+"-"+a[0].padStart(2,"0")}
+ return s.slice(0,10);
+}
+function days(s){let a=new Date();a.setHours(0,0,0,0);return Math.round((new Date(cleanDate(s)+"T00:00:00")-a)/86400000)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m])}
+function status(t){
+ if(String(t.estado).toLowerCase()==="completada")return["✅ Completada",""];
+ let d=days(t.fecha);if(d<0)return["🔴 Vencida","red"];if(d===0)return["🔴 ENTREGA HOY","red"];
+ if(d<=3)return["🔴 Faltan "+d+" días","red"];if(d<=7)return["🟡 Faltan "+d+" días","yellow"];
+ return["🟢 Faltan "+d+" días",""];
+}
+function render(){
+ const b=document.getElementById("lista");
+ if(!tasks.length){b.innerHTML="<p>No hay tareas todavía.</p>";return}
+ tasks.sort((a,b)=>cleanDate(a.fecha).localeCompare(cleanDate(b.fecha)));
+ b.innerHTML=tasks.map(t=>{let[s,c]=status(t);return `<div class="task">
+ <b>${esc(t.materia)}</b><br>${esc(t.tarea)}<br>
+ <span class="small">📅 ${cleanDate(t.fecha).split("-").reverse().join("/")} · 👤 ${esc(t.persona)}</span><br>
+ <span class="badge ${c}">${s}</span>
+ <div class="actions">
+ <button class="secondary" onclick="editar('${esc(String(t.id))}')">✏️ Editar</button>
+ <button class="danger" onclick="eliminar('${esc(String(t.id))}')">🗑️ Eliminar</button>
+ </div></div>`}).join("");
+}
+async function cargar(){
+ document.getElementById("lista").innerHTML="Cargando...";
+ try{let r=await fetch(API,{cache:"no-store"});if(!r.ok)throw Error(r.status);tasks=await r.json();render()}
+ catch(e){document.getElementById("lista").innerHTML="<span style='color:#9b1c1c'>No se pudieron cargar las tareas. Revisa Apps Script.</span>"}
+}
+function editar(id){
+ let t=tasks.find(x=>String(x.id)===String(id));if(!t)return;
+ editingId=id;document.getElementById("persona").value=t.persona||"";
+ document.getElementById("materia").value=t.materia||"";document.getElementById("nombre").value=t.tarea||"";
+ document.getElementById("fecha").value=cleanDate(t.fecha);
+ document.getElementById("formTitle").textContent="✏️ Editar tarea";
+ document.getElementById("saveBtn").textContent="Guardar cambios";
+ document.getElementById("cancelBtn").style.display="block";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function cancelar(){
+ editingId=null;document.getElementById("materia").value="";document.getElementById("nombre").value="";document.getElementById("fecha").value="";
+ document.getElementById("formTitle").textContent="➕ Nueva tarea";document.getElementById("saveBtn").textContent="Agregar tarea";document.getElementById("cancelBtn").style.display="none";
+}
+async function post(data){
+ let r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});
+ if(!r.ok)throw Error(r.status); return r;
+}
+async function guardar(){
+ let persona=document.getElementById("persona").value.trim(),materia=document.getElementById("materia").value.trim(),tarea=document.getElementById("nombre").value.trim(),fecha=document.getElementById("fecha").value;
+ if(!persona||!materia||!tarea||!fecha){alert("Completa todos los campos.");return}
+ try{
+   if(editingId) await post({accion:"editar",id:editingId,persona,materia,tarea,fecha});
+   else await post({accion:"agregar",persona,materia,tarea,fecha});
+   cancelar();await cargar();alert(editingId?"":""); 
+ }catch(e){alert("No se pudo guardar. Revisa Apps Script y la implementación.");}
+}
+async function eliminar(id){
+ if(!confirm("¿Eliminar esta tarea para los dos?"))return;
+ try{await post({accion:"eliminar",id});await cargar()}catch(e){alert("No se pudo eliminar. Revisa Apps Script.")}
+}
 cargar();setInterval(cargar,30000);
 </script></body></html>
